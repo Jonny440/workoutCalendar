@@ -1,4 +1,13 @@
+//
+//  WorkoutListView.swift
+//  worcoutCalendar
+//
+//  Created by Z1 on 20.12.2025.
+//
+
+
 import SwiftUI
+import Combine
 
 // MARK: - Workout List View
 struct WorkoutListView: View {
@@ -172,19 +181,11 @@ struct WorkoutRowView: View {
             return "figure.yoga"
         case .cycling:
             return "figure.outdoor.cycle"
-        case .swimming:
-            return "figure.pool.swim"
-        case .skiing:
-            return "figure.skiing.downhill"
-        case .basketball:
-            return "basketball.fill"
-        case .football:
-            return "sportscourt.fill"
         case .strength:
             return "dumbbell.fill"
-        case .hiking:
+        case .water:
             return "figure.hiking"
-        case .other:
+        default:
             return "figure.mixed.cardio"
         }
     }
@@ -197,19 +198,11 @@ struct WorkoutRowView: View {
             return .purple
         case .cycling:
             return .orange
-        case .swimming:
+        case .water:
             return .blue
-        case .skiing:
-            return .cyan
-        case .basketball:
-            return .orange
-        case .football:
-            return .green
         case .strength:
             return .red
-        case .hiking:
-            return .brown
-        case .other:
+        default:
             return .gray
         }
     }
@@ -222,19 +215,11 @@ struct WorkoutRowView: View {
             return "Йога"
         case .cycling:
             return "Велосипед"
-        case .swimming:
+        case .water:
             return "Плавание"
-        case .skiing:
-            return "Лыжи"
-        case .basketball:
-            return "Баскетбол"
-        case .football:
-            return "Футбол"
         case .strength:
             return "Силовая"
-        case .hiking:
-            return "Поход"
-        case .other:
+        default:
             return "Другое"
         }
     }

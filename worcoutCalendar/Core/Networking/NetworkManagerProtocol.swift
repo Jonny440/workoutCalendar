@@ -1,3 +1,11 @@
+//
+//  NetworkManagerProtocol.swift
+//  worcoutCalendar
+//
+//  Created by Z1 on 17.12.2025.
+//
+
+
 import Foundation
 
 // MARK: - Network Manager Protocol
@@ -142,15 +150,5 @@ final class NetworkManager: NetworkManagerProtocol {
             print("❌ Decoding error for \(fileName): \(error)")
             throw NetworkError.decodingError(error)
         }
-    }
-}
-
-// MARK: - WorkoutDetailsResponse для парсинга metadata.json
-struct WorkoutDetailsResponse: Codable {
-    let description: String
-    let workouts: [String: WorkoutDetails]
-    
-    func getMetadata(for workoutKey: String) -> WorkoutDetails? {
-        workouts[workoutKey]
     }
 }

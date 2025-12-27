@@ -28,7 +28,7 @@ final class MockNetworkManager: NetworkManagerProtocol {
         )
     ]
     
-    private let mockMetadata: WorkoutDetails = WorkoutDetails(
+    private let mockMetadata: [WorkoutDetails] = [WorkoutDetails(
         workoutKey: "7823456789012345",
         workoutActivityType: .walkingRunning,
         workoutStartDate: "2025-11-25 09:30:00",
@@ -44,7 +44,25 @@ final class MockNetworkManager: NetworkManagerProtocol {
         heartRateGraph: "/static/test@gmail.com/7823456789012345/heartrate_plot.png",
         activityGraph: "/static/test@gmail.com/7823456789012345/activity_plot.png",
         map: "/static/test@gmail.com/7823456789012345/map_plot.html"
+    ),
+    WorkoutDetails(
+      workoutKey: "7823456789012346",
+      workoutActivityType: .yoga,
+      workoutStartDate: "2025-11-25 18:00:00",
+      distance: "0.00",
+      duration: "3600.00",
+      maxLayer: 1,
+      maxSubLayer: 8,
+      avg_humidity: "45.00",
+      avg_temp: "22.50",
+      comment: "Вечерняя йога для расслабления",
+      photoBefore: nil,
+      photoAfter: nil,
+      heartRateGraph: "/static/test@gmail.com/7823456789012345/heartrate_plot.png",
+      activityGraph: "/static/test@gmail.com/7823456789012345/activity_plot.png",
+      map: "/static/test@gmail.com/7823456789012345/map_plot.html"
     )
+                                                  ]
     
     private let mockDiagramData: DiagramDataResponse = DiagramDataResponse(
         workoutKey: "7823456789012345",
@@ -96,7 +114,23 @@ final class MockNetworkManager: NetworkManagerProtocol {
         if shouldFail {
             throw NetworkError.networkError(NSError(domain: "Mock", code: -1))
         }
-        return mockMetadata
+        return mockMetadata.first(where: { $0.id == workoutId }) ?? WorkoutDetails(
+            workoutKey: "7823456789012346",
+            workoutActivityType: .walkingRunning,
+            workoutStartDate: "2025-11-25 18:00:00",
+            distance: "0.00",
+            duration: "3600.00",
+            maxLayer: 1,
+            maxSubLayer: 8,
+            avg_humidity: "45.00",
+            avg_temp: "22.50",
+            comment: "Вечерняя йога для расслабления",
+            photoBefore: nil,
+            photoAfter: nil,
+            heartRateGraph: "/static/test@gmail.com/7823456789012345/heartrate_plot.png",
+            activityGraph: "/static/test@gmail.com/7823456789012345/activity_plot.png",
+            map: "/static/test@gmail.com/7823456789012345/map_plot.html"
+          )
     }
     
     func fetchAllMetadata(email: String) async throws -> [String: WorkoutDetails] {
@@ -104,7 +138,7 @@ final class MockNetworkManager: NetworkManagerProtocol {
         if shouldFail {
             throw NetworkError.networkError(NSError(domain: "Mock", code: -1))
         }
-        return [mockMetadata.workoutKey: mockMetadata]
+        return [mockMetadata.first!.workoutKey: mockMetadata.first!]
     }
     
     func fetchDiagramData(for workoutId: String, email: String) async throws -> DiagramDataResponse {

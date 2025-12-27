@@ -7,6 +7,7 @@
 
 
 import SwiftUI
+import Combine
 
 // MARK: - Workout Details View
 struct WorkoutDetailsView: View {
@@ -147,7 +148,7 @@ struct WorkoutDetailsView: View {
         VStack(spacing: 16) {
             HStack(spacing: 16) {
                 // Дистанция
-                if let distance = details.distance, let distanceValue = Double(distance), distanceValue > 0 {
+                if let distanceValue = Double(details.distance), distanceValue > 0 {
                     MetricCard(
                         icon: "figure.run",
                         title: "Дистанция",
@@ -157,7 +158,7 @@ struct WorkoutDetailsView: View {
                 }
                 
                 // Длительность
-                if let duration = details.duration, let durationValue = Double(duration) {
+                if let durationValue = Double(details.duration) {
                     MetricCard(
                         icon: "timer",
                         title: "Длительность",
@@ -169,7 +170,7 @@ struct WorkoutDetailsView: View {
             
             HStack(spacing: 16) {
                 // Температура
-                if let temp = details.avg_temp, let tempValue = Double(temp) {
+                if let tempValue = Double(details.avg_temp) {
                     MetricCard(
                         icon: "thermometer",
                         title: "Температура",
@@ -179,7 +180,7 @@ struct WorkoutDetailsView: View {
                 }
                 
                 // Влажность
-                if let humidity = details.avg_humidity, let humidityValue = Double(humidity) {
+                if let humidityValue = Double(details.avg_humidity) {
                     MetricCard(
                         icon: "humidity",
                         title: "Влажность",
@@ -257,13 +258,9 @@ struct WorkoutDetailsView: View {
         case .walkingRunning: return "figure.run"
         case .yoga: return "figure.yoga"
         case .cycling: return "figure.outdoor.cycle"
-        case .swimming: return "figure.pool.swim"
-        case .skiing: return "figure.skiing.downhill"
-        case .basketball: return "basketball.fill"
-        case .football: return "sportscourt.fill"
+        case .water: return "figure.pool.swim"
         case .strength: return "dumbbell.fill"
-        case .hiking: return "figure.hiking"
-        case .other: return "figure.mixed.cardio"
+        default: return "figure.mixed.cardio"
         }
     }
     
@@ -272,13 +269,9 @@ struct WorkoutDetailsView: View {
         case .walkingRunning: return .green
         case .yoga: return .purple
         case .cycling: return .orange
-        case .swimming: return .blue
-        case .skiing: return .cyan
-        case .basketball: return .orange
-        case .football: return .green
+        case .water: return .blue
         case .strength: return .red
-        case .hiking: return .brown
-        case .other: return .gray
+        default: return .gray
         }
     }
     
@@ -287,13 +280,9 @@ struct WorkoutDetailsView: View {
         case .walkingRunning: return "Бег"
         case .yoga: return "Йога"
         case .cycling: return "Велосипед"
-        case .swimming: return "Плавание"
-        case .skiing: return "Лыжи"
-        case .basketball: return "Баскетбол"
-        case .football: return "Футбол"
+        case .water: return "Плавание"
         case .strength: return "Силовая"
-        case .hiking: return "Поход"
-        case .other: return "Другое"
+        default: return "Другое"
         }
     }
     
@@ -436,3 +425,4 @@ final class WorkoutDetailsViewModel: ObservableObject {
         )
         .environmentObject(Coordinator(networkManager: MockNetworkManager()))
     }
+}

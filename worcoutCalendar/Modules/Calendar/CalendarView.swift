@@ -1,13 +1,21 @@
 import SwiftUI
+import Combine
 
 // MARK: - Calendar View
 struct CalendarView: View {
     @EnvironmentObject var coordinator: Coordinator
-    @StateObject private var viewModel = CalendarViewModel()
+    @StateObject private var viewModel: CalendarViewModel
+    
+    init(networkManager: NetworkManagerProtocol, userEmail: String) {
+        _viewModel = StateObject(wrappedValue: CalendarViewModel(
+            networkManager: networkManager,
+            userEmail: userEmail
+        ))
+    }
     
     var body: some View {
         VStack(spacing: 0) {
-            // Header с названием месяца
+            // Header с названием
             headerView
             
             // Дни недели
@@ -15,9 +23,13 @@ struct CalendarView: View {
             
             // Календарная сетка
             ScrollView {
-                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                LazyVStack(spacing: 0) {
                     ForEach(viewModel.months, id: \.self) { month in
-                        Section {
+                        VStack(spacing: 0) {
+                            // Название месяца
+                            monthHeaderView(for: month)
+                            
+                            // Сетка дней
                             monthGridView(for: month)
                         }
                     }
@@ -25,14 +37,15 @@ struct CalendarView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .navigationTitle("Календарь")
-        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            viewModel.loadWorkouts()
+        }
     }
     
     // MARK: - Header View
     private var headerView: some View {
         HStack {
-            Text(viewModel.currentVisibleMonth)
+            Text("Workout Calendar")
                 .font(.system(size: 34, weight: .bold))
                 .foregroundColor(.primary)
             
@@ -59,18 +72,33 @@ struct CalendarView: View {
         .background(Color(uiColor: .systemBackground))
     }
     
+    // MARK: - Month Header
+    private func monthHeaderView(for month: Date) -> some View {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.dateFormat = "LLLL yyyy"
+        
+        return HStack {
+            Text(formatter.string(from: month).capitalized)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundColor(.primary)
+            
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 12)
+    }
+    
     // MARK: - Month Grid
     private func monthGridView(for month: Date) -> some View {
         let days = viewModel.daysInMonth(month)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
         
         return LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(days, id: \.self) { day in
+            ForEach(Array(days.enumerated()), id: \.offset) { index, day in
                 if let day = day {
                     dayCell(for: day)
-                        .onAppear {
-                            viewModel.updateVisibleMonth(for: day)
-                        }
                 } else {
                     Color.clear
                         .frame(height: 44)
@@ -117,31 +145,48 @@ struct CalendarView: View {
 
 // MARK: - Calendar ViewModel
 final class CalendarViewModel: ObservableObject {
-    @Published var currentVisibleMonth: String = ""
     @Published var months: [Date] = []
+    @Published private(set) var workoutDates: Set<Date> = []
     
     let weekdaySymbols = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
     
     private let calendar = Calendar.current
-    private var workoutDates: Set<Date> = [] // TODO: загружать из сети
+    private let networkManager: NetworkManagerProtocol
+    private let userEmail: String
     
-    init() {
+    init(networkManager: NetworkManagerProtocol, userEmail: String) {
+        self.networkManager = networkManager
+        self.userEmail = userEmail
+        
         generateMonths()
-        updateCurrentMonth()
-        loadMockWorkoutDates()
     }
     
     // MARK: - Data Loading
     
-    private func loadMockWorkoutDates() {
-        // TODO: Заменить на реальную загрузку из NetworkManager
-        let today = Date()
-        workoutDates = [
-            today,
-            calendar.date(byAdding: .day, value: -2, to: today)!,
-            calendar.date(byAdding: .day, value: 3, to: today)!,
-            calendar.date(byAdding: .day, value: -7, to: today)!
-        ].map { calendar.startOfDay(for: $0) }.reduce(into: Set<Date>()) { $0.insert($1) }
+    func loadWorkouts() {
+        Task {
+            do {
+                // Загружаем тренировки за последние 6 месяцев
+                let startDate = calendar.date(byAdding: .month, value: -6, to: Date()) ?? Date()
+                let workouts = try await networkManager.fetchWorkouts(email: userEmail, from: startDate)
+                
+                // Конвертируем даты тренировок в Set для быстрого поиска
+                let dates = workouts.compactMap { workout -> Date? in
+                    let formatter = DateFormatter()
+                    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+                    guard let date = formatter.date(from: workout.workoutStartDate) else {
+                        return nil
+                    }
+                    return calendar.startOfDay(for: date)
+                }
+                
+                await MainActor.run {
+                    self.workoutDates = Set(dates)
+                }
+            } catch {
+                print("Failed to load workouts: \(error.localizedDescription)")
+            }
+        }
     }
     
     // MARK: - Month Generation
@@ -151,21 +196,13 @@ final class CalendarViewModel: ObservableObject {
         var monthsList: [Date] = []
         
         // Генерируем 12 месяцев: 6 назад + текущий + 5 вперёд
-        for offset in -6...5 {
+        for offset in -1...5 {
             if let month = calendar.date(byAdding: .month, value: offset, to: today) {
                 monthsList.append(calendar.startOfMonth(for: month))
             }
         }
         
         months = monthsList
-    }
-    
-    private func updateCurrentMonth() {
-        let today = Date()
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ru_RU")
-        formatter.dateFormat = "LLLL yyyy"
-        currentVisibleMonth = formatter.string(from: today).capitalized
     }
     
     // MARK: - Days in Month
@@ -206,17 +243,6 @@ final class CalendarViewModel: ObservableObject {
     
     // MARK: - Helper Methods
     
-    func updateVisibleMonth(for date: Date) {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ru_RU")
-        formatter.dateFormat = "LLLL yyyy"
-        let monthString = formatter.string(from: date).capitalized
-        
-        if monthString != currentVisibleMonth {
-            currentVisibleMonth = monthString
-        }
-    }
-    
     func dayNumber(from date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "d"
@@ -244,7 +270,10 @@ private extension Calendar {
 // MARK: - Preview
 #Preview {
     NavigationStack {
-        CalendarView()
-            .environmentObject(Coordinator(networkManager: MockNetworkManager()))
+        CalendarView(
+            networkManager: MockNetworkManager(),
+            userEmail: "test@gmail.com"
+        )
+        .environmentObject(Coordinator(networkManager: MockNetworkManager()))
     }
 }
